@@ -1,0 +1,14 @@
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  type      String   // "BUY" or "SELL"
+  symbol    String
+  quantity  Float
+  price     Float    // Price per unit at time of transaction
+  total     Float    // Total USD value of transaction
+  costBasis Float?   // Cost basis (USD) for the quantity sold/held at time of transaction
+  timestamp DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}

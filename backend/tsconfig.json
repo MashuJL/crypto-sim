@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../dist/backend",
+    "rootDir": "src",
+    "baseUrl": ".",
+    "paths": {
+      "@cryptosim/shared": ["shared/src"]
+    }
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,13 @@
+model UserLayout {
+    id Int @id @default(autoincrement())
+    userID Int @unique
+    user User @relation("UserToLayout", fields: [userID], references: [id], onDelete: Cascade)
+    layouts Layout[]
+}
+
+model Layout {
+    currency String
+    layoutID Int
+    layout UserLayout @relation(fields: [layoutID], references: [id], onDelete: Cascade)
+    @@id([layoutID, currency])
+}

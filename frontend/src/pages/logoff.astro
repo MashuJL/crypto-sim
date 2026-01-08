@@ -1,0 +1,69 @@
+---
+export const prerender = false;
+
+import Layout from "src/layouts/Layout.astro";
+import "src/assets/global.css";
+import { User } from "src/lib/user";
+
+let user = await User.create(Astro);
+
+if(!user){
+  // No user logged in, redirect to home page
+  return Astro.redirect("/");
+}
+
+await user.logout();
+---
+
+<Layout>
+  <main class="wrap" role="main" aria-labelledby="title">
+    <div class="logo" aria-hidden="true">
+      <!-- checkmark icon -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"
+        ><path
+          d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.06 12.94-3.18-3.19a.75.75 0 1 1 1.06-1.06l2.65 2.65 4.69-4.69a.75.75 0 1 1 1.06 1.06l-5.22 5.23a.75.75 0 0 1-1.06 0Z"
+        ></path></svg
+      >
+    </div>
+    <h1 id="title">You’re signed out</h1>
+    <p>
+      You’ve safely logged off from <strong>CryptoSim</strong>. Close this tab
+      or sign back in anytime.
+    </p>
+
+    <div class="row">
+      <a class="btn" href="./login" id="signin-btn">Sign in again</a>
+      <a class="link" href="/" id="home-link">Back to home</a>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  body {
+    display: grid;
+    place-items: center;
+  }
+
+  .logo {
+    inline-size: 58px;
+    block-size: 58px;
+    border-radius: 16px;
+    background: conic-gradient(
+      from 220deg,
+      var(--accent),
+      #22aaff,
+      var(--accent-strong),
+      var(--accent)
+    );
+    display: grid;
+    place-items: center;
+    margin: 0 auto 14px;
+    box-shadow: 0 6px 18px rgba(0, 153, 255, 0.25);
+  }
+  
+  .logo svg {
+    width: 30px;
+    height: 30px;
+    fill: #0b0f0c;
+  }
+</style>
