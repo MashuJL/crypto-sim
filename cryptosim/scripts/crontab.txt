@@ -1,1 +1,0 @@
-30 * * * * /home/vmuser/cryptosim/scripts/update_prod.sh

@@ -1,6 +1,0 @@
-model CryptoHistory {
-  time DateTime @default(now())
-  currency String
-  rate Decimal
-  @@id([time, currency])
-}
