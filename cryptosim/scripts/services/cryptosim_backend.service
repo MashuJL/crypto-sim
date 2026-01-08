@@ -1,0 +1,14 @@
+[Unit]
+Description=Cryptosim Node.js Application
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/node /home/vmuser/cryptosim/backend/index.js
+WorkingDirectory=/home/vmuser/cryptosim/backend
+Restart=always
+User=vmuser
+Group=vmuser
+Environment=PORT=5001 NODE_ENV=production DATABASE_URL="file:./dev.db"
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,74 @@
+---
+export const prerender = false;
+
+import type { LeaderboardPlacement } from "@cryptosim/shared";
+import Header from "src/components/Header.astro";
+import Layout from "src/layouts/Layout.astro";
+
+// Obtain the leaderboard data
+let leaderboard: LeaderboardPlacement[] = [];
+
+try {
+    let response = await fetch(`${Astro.url.origin}/api/leaderboard`);
+    leaderboard = await response.json();
+} catch(err){
+    console.error(err);
+}
+---
+
+<Layout title="Leaderboard - CryptoSim" description="Leaderboards for showing highest net value">
+    <Header />
+
+    <main class="container" role="main">
+        { leaderboard.map((entry) => 
+            (<div class="user-entry">
+                <span class="user-name">{entry.name}</span>
+                <span class="user-worth">Liquid worth: ${entry.worth.liquidBalance.toFixed(2)}</span>
+                <span class="user-worth">Asset worth: ${entry.worth.assetBalance.toFixed(2)}</span>
+                <span class="user-worth">Net worth: ${entry.worth.net.toFixed(2)}</span>
+            </div>)
+        ) }
+    </main>
+</Layout>
+
+<style>
+    .user-entry {
+        background: rgba(20, 30, 40, 0.75);
+        border: 1px solid rgba(0, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: #e0f7ff;
+        font-family: 'Inter', sans-serif;
+        font-size: 1rem;
+        backdrop-filter: blur(8px);
+        transition: background 0.2s, transform 0.2s, border-color 0.2s;
+    }
+
+    .user-entry:hover {
+        background: rgba(25, 45, 60, 0.85);
+        border-color: rgba(0, 255, 255, 0.25);
+        transform: translateY(-2px);
+    }
+
+    .user-name {
+        font-weight: 600;
+        color: #6ee7ff;
+        text-shadow: 0 0 6px rgba(0, 255, 255, 0.4);
+        text-align: center;
+        flex-grow: 1;
+        flex-basis: 25%;
+    }
+
+    .user-worth {
+        color: #9be8ff;
+        font-weight: 500;
+        font-size: 0.95rem;
+        text-shadow: 0 0 4px rgba(0, 200, 255, 0.3);
+        text-align: center;
+        flex-grow: 1;
+        flex-basis: 25%;
+    }
+</style>

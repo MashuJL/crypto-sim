@@ -1,0 +1,406 @@
+---
+export const prerender = false;
+import Layout from "src/layouts/Layout.astro";
+import ExchangeRateChart from "../components/ExchangeRateChart";
+import Header from "src/components/Header.astro";
+import HoldingsList from "src/components/HoldingsList";
+import { User } from "src/lib/user";
+import type { User as UserData } from "@cryptosim/shared";
+
+let userObj = await User.create(Astro);
+let userData: UserData|null = null;
+
+if(userObj){
+  userData = await userObj.get();
+}
+
+// Get user's transaction history
+let transactions = [];
+let error = null;
+
+try {
+  const response = await fetch(`${Astro.url.origin}/api/transactions`, {
+    headers: {
+      Cookie: `session=${Astro.cookies.get('session')?.value || ''}`,
+    }
+  });
+  
+  if (response.ok) {
+    transactions = await response.json();
+  } else {
+    console.error(`Problem with json error ${response.status}`);
+    error = 'Failed to fetch transactions';
+  }
+} catch (e) {
+  console.error(e);
+  error = 'Error fetching transactions';
+}
+---
+
+<!--
+  Save as: src/pages/portfolio.astro
+  Portfolio dashboard with the same blue/black theme.
+  Includes KPI cards, holdings table, charts (placeholders/components),
+  and recent transactions. Charts use the same 2-up grid and rectangular cards.
+-->
+
+<Layout title="Portfolio — CryptoSim" description="Your CryptoSim portfolio overview.">
+  <Header />
+  <main class="container" role="main">
+    <!-- Top KPIs -->
+    <section class="kpis" aria-label="Key performance indicators">
+      <div class="kpi">
+        <div class="kpi-title">Total Value</div>
+        <div class="kpi-value" id="kpi-total-value">$0.00</div>
+        <div class="kpi-delta" id="kpi-total-delta">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">Unrealized PnL</div>
+        <div class="kpi-value" id="kpi-unrealized-value">$0.00</div>
+        <div class="kpi-delta" id="kpi-unrealized-pnl">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">Realized PnL (30d)</div>
+        <div class="kpi-value" id="kpi-realized-value">$0.00</div>
+        <div class="kpi-delta" id="kpi-realized-pnl">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-title">Cash</div>
+        <div class="kpi-value" id="kpi-cash">$0.00</div>
+        <div class="kpi-delta" id="kpi-cash-delta">—</div>
+      </div>
+    </section>
+
+    <!-- Filters / actions -->
+    <!-- <section class="actions" aria-label="Filters and actions">
+      <div class="filters">
+        <label class="filter">
+          <span>Asset</span>
+          <select>
+            <option value="ALL">All</option>
+            <option>BTC</option>
+            <option>ETH</option>
+            <option>DOGE</option>
+            <option>ADA</option>
+          </select>
+        </label>
+        <label class="filter">
+          <span>Range</span>
+          <select>
+            <option>24H</option>
+            <option>7D</option>
+            <option selected>30D</option>
+            <option>90D</option>
+            <option>1Y</option>
+          </select>
+        </label>
+      </div>
+      <div class="action-buttons">
+        <a class="btn" href="#">Export CSV</a>
+        <a class="btn" href="#">Add Transaction</a>
+      </div>
+    </section> -->
+
+    <!-- Charts grid - Exchange rate charts for user's holdings -->
+    {userData && userData.holdings && userData.holdings.length > 0 ? (
+      <section id="charts" class="charts" aria-label="Exchange rate charts">
+        {Array.from(new Set(userData.holdings.map(h => h.symbol))).map((currency) => (
+          <article class="panel" data-ticker={currency} aria-labelledby={`chart-title-${currency}`}>
+            <header class="panel-header">
+              <h2 id={`chart-title-${currency}`} class="panel-title">{currency}</h2>
+              <div class="muted">Exchange Rate</div>
+            </header>
+            <div class="panel-body">
+              <div class="chart-slot">
+                <div class="chart-fill">
+                  <ExchangeRateChart currency={currency as any} client:visible />
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </section>
+    ) : null}
+
+    <!-- Holdings table -->
+    { userData && <HoldingsList user={userData} client:load /> }
+
+    <!-- Recent transactions -->
+    <section class="panel" aria-labelledby="tx-title">
+      <header class="panel-header">
+        <h2 id="tx-title" class="panel-title">Recent Transactions</h2>
+        <div class="muted">last 10</div>
+      </header>
+      <div class="list">
+        {error && <div class="error">{error}</div>}
+        {transactions.length === 0 ? (
+          <div class="no-transactions">No transactions yet</div>
+        ) : (
+          transactions.map((tx: { type: unknown; quantity: number; symbol: unknown; total: number; timestamp: string | number | Date; price: number; }) => (
+            <div class="tx">
+              <div class="tx-main">
+                <strong data-text={tx.type}>{tx.type}</strong> {tx.quantity.toFixed(8)} {tx.symbol}
+              </div>
+              <div class="tx-meta">
+                ${tx.total.toFixed(2)} · {new Date(tx.timestamp).toLocaleDateString()}
+                {tx.price && ` · $${tx.price.toFixed(2)} per ${tx.symbol}`}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<style is:global>
+  :root{
+    --bg: #0b0f0c;
+    --surface: #0e1411;
+    --surface-2: #0f1a15;
+    --text: #d9f2ff;
+    --muted: #8ab3bf;
+    --accent: #0099ff;
+    --accent-strong: #0077cc;
+    --radius: 18px;
+    --shadow: 0 10px 30px rgba(0,153,255,.08), 0 2px 10px rgba(0,0,0,.35);
+  }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0; color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+    background: radial-gradient(1200px 800px at 70% -10%, rgba(0,153,255,.07), transparent 55%),
+                radial-gradient(1000px 700px at 10% 110%, rgba(0,153,255,.06), transparent 60%),
+                var(--bg);
+    overflow-y: auto;
+  }
+
+  /* Nav */
+  .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 12px 16px; backdrop-filter: blur(8px); background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,.25)); border-bottom: 1px solid rgba(0,153,255,.18) }
+  .brand { display:flex; align-items:center; gap:10px; user-select:none }
+  .logo { inline-size:36px; block-size:36px; border-radius:12px; background: conic-gradient(from 220deg, var(--accent), #22aaff, var(--accent-strong), var(--accent)); display:grid; place-items:center; box-shadow: 0 6px 18px rgba(0,153,255,.25) }
+  .logo svg { width:20px; height:20px; fill:#0b0f0c }
+  .title { font-weight:700; letter-spacing:.3px }
+  .navlinks { display:flex; gap: 10px; margin-left: 10px; flex-wrap: wrap }
+  .navlinks a { color: var(--muted); text-decoration: none; padding: 8px 10px; border-radius: 10px }
+  .navlinks a[aria-current="page"], .navlinks a:hover { color: var(--text); background: rgba(0,153,255,.10) }
+  .nav-spacer { flex: 1 1 auto }
+  .search { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius: 12px; background: linear-gradient(180deg, var(--surface), var(--surface-2)); border: 1px solid rgba(0,153,255,.18) }
+  .search input { background: transparent; border: 0; outline: 0; color: var(--text); min-width: 160px }
+  .user { display: flex; align-items:center; gap:10px }
+  .avatar { inline-size: 32px; block-size: 32px; border-radius: 50%; background: linear-gradient(180deg, var(--accent), var(--accent-strong)); display:grid; place-items:center; font-weight:800; color:#0b0f0c }
+  .btn { appearance: none; border:0; cursor:pointer; font-weight:700; letter-spacing:.3px; border-radius: 14px; padding: 10px 14px; color:#0b0f0c; background: linear-gradient(180deg, var(--accent), var(--accent-strong)); box-shadow: 0 8px 24px rgba(0,153,255,.20), inset 0 1px 0 rgba(255,255,255,.2); text-decoration:none }
+
+  /* Layout */
+  .container { max-width: 1200px; margin: 16px auto; padding: 0 16px }
+
+  .kpis { display:grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin: 16px 0 }
+  .kpi { border-radius: calc(var(--radius) + 6px); background: linear-gradient(180deg, rgba(0,153,255,.07), rgba(0,153,255,.02)) padding-box, linear-gradient(140deg, rgba(0,153,255,.5), rgba(0,153,255,0) 40%, rgba(0,153,255,.25)) border-box; border: 1px solid transparent; box-shadow: var(--shadow); padding: 16px }
+  .kpi-title { color: var(--muted); font-size: .9rem }
+  .kpi-value { font-size: 1.35rem; font-weight: 700; margin-top: 2px }
+  .kpi-delta { font-size: .9rem; margin-top: 4px; color: var(--muted) }
+  .kpi-delta.up { color: #4ade80 }
+  .kpi-delta.down { color: #f87171 }
+
+  .actions { display:flex; align-items:center; justify-content:space-between; gap: 12px; margin: 12px 0 }
+  .filters { display:flex; gap: 12px; flex-wrap: wrap }
+  .filter { display:grid; gap: 6px; font-size: .9rem; color: var(--muted) }
+  .filter select { background: linear-gradient(180deg, var(--surface), var(--surface-2)); color: var(--text); border: 1px solid rgba(0,153,255,.18); border-radius: 10px; padding: 8px 10px }
+
+  .charts { display:grid; gap: 16px; grid-template-columns: 1fr }
+
+  .panel { border-radius: var(--radius); background: linear-gradient(180deg, var(--surface), var(--surface-2)); border: 1px solid rgba(0,153,255,.18); box-shadow: var(--shadow) }
+  .panel-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.06) }
+  .panel-title { margin:0; font-size:1rem }
+  .panel-body { padding: 8px 12px 16px }
+
+  .chart-slot { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border:1px dashed rgba(255,255,255,.18); overflow: hidden; position: relative; }
+  .chart-fill { position: absolute; inset: 0; }
+  .chart-slot canvas, .chart-slot svg, .chart-slot > * { width: 100% !important; height: 100% !important; display: block }
+  .placeholder { display:grid; place-items:center; height:100%; color: color-mix(in srgb, var(--muted) 85%, transparent); font-size:.95rem }
+
+  .table-panel { margin-top: 18px }
+  .table-wrap { overflow:auto; max-height: 600px; border-top: 1px solid rgba(255,255,255,.06) }
+  .table { width: 100%; border-collapse: collapse }
+  .table thead th { text-align: left; font-weight: 600; color: var(--muted); padding: 12px 14px; position: sticky; top: 0; background: linear-gradient(180deg, var(--surface), var(--surface-2)) }
+  .table tbody td { padding: 12px 14px; border-top: 1px solid rgba(255,255,255,.06) }
+  .table tbody tr:hover { background: rgba(255,255,255,.03) }
+  .up { color: #4ade80 }
+  .down { color: #f87171 }
+
+  .list {
+    padding: 10px 12px 2px;
+    max-height: 600px;
+    overflow-y: auto;
+  }
+  .tx {
+    display:flex; align-items:center; justify-content:space-between; gap:12px; padding: 10px 6px; border-top: 1px solid rgba(255,255,255,.06);;
+  }
+  .tx:first-child { border-top: 0 }
+  .tx-main { font-weight: 600 }
+  .tx-main strong { 
+    display: inline-block;
+    min-width: 45px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+  .tx-main strong[data-text="BUY"] { background: rgba(74, 222, 128, 0.2); color: #4ade80 }
+  .tx-main strong[data-text="SELL"] { background: rgba(248, 113, 113, 0.2); color: #f87171 }
+  .tx-meta { color: var(--muted); font-size: .9rem }
+  .error { color: #f87171; padding: 1rem; text-align: center }
+  .no-transactions { color: var(--muted); padding: 1rem; text-align: center; font-style: italic }
+  
+  @media (max-width: 480px) {
+    .tx { flex-direction: column; gap: 4px; }
+    .tx-meta { padding-left: 51px; }
+  }
+
+  @media (min-width: 700px) {
+    .kpis { grid-template-columns: repeat(4, 1fr) }
+    .charts { grid-template-columns: repeat(2, 1fr) }
+  }
+  @media (min-width: 1080px) {
+    .charts { grid-template-columns: repeat(2, 1fr) } /* stay 2-up */
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const fmt = (n) => n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+
+    async function fetchPrices(symbols) {
+      const map = {};
+      if (!symbols || symbols.length === 0) return map;
+      const promises = symbols.map(s => fetch(`/api/market/price/${s}`).then(r => r.json()).catch(() => null));
+      const results = await Promise.all(promises);
+      symbols.forEach((s, i) => { map[s] = Number(results[i]) || 0; });
+      return map;
+    }
+
+    async function updateKPIs() {
+      try {
+        const userRes = await fetch('/api/user/get', { credentials: 'include' });
+        if (!userRes.ok) return;
+        const user = await userRes.json();
+
+        const holdings = user.holdings || [];
+        const balance = Number(user.balance || 0);
+
+        const symbols = Array.from(new Set((holdings || []).map(h => h.symbol)));
+        const prices = await fetchPrices(symbols);
+
+        let totalHoldingsValue = 0;
+        let unrealized = 0;
+
+        for (const h of holdings) {
+          const qty = Number(h.quantity || 0);
+          const priceNow = Number(prices[h.symbol] || 0);
+          const value = priceNow * qty;
+          const costBasis = Number(h.priceAtPurchase || 0) * qty;
+          totalHoldingsValue += value;
+          unrealized += (value - costBasis);
+        }
+
+        // realized PnL from transactions (uses costBasis stored on transactions)
+        let realized = 0;
+        try {
+          const txRes = await fetch('/api/transactions', { credentials: 'include' });
+          if (txRes.ok) {
+            const txs = await txRes.json();
+            for (const tx of txs) {
+              if (tx.type === 'SELL') {
+                realized += (Number(tx.total || 0) - Number(tx.costBasis || 0));
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Failed to fetch transactions for realized PnL', err);
+        }
+
+        const totalValue = balance + totalHoldingsValue;
+
+        const elTotal = document.getElementById('kpi-total-value');
+        const elUnrealVal = document.getElementById('kpi-unrealized-value');
+        const elUnrealPnl = document.getElementById('kpi-unrealized-pnl');
+        const elRealVal = document.getElementById('kpi-realized-value');
+        const elRealPnl = document.getElementById('kpi-realized-pnl');
+        const elCash = document.getElementById('kpi-cash');
+
+        if (elTotal) elTotal.textContent = fmt(totalValue);
+        if (elUnrealVal) elUnrealVal.textContent = fmt(unrealized >= 0 ? unrealized : -unrealized);
+        if (elUnrealPnl) {
+          elUnrealPnl.textContent = (unrealized >= 0 ? '+' : '-') + fmt(Math.abs(unrealized));
+          elUnrealPnl.className = 'kpi-delta ' + (unrealized > 0 ? 'up' : (unrealized < 0 ? 'down' : ''));
+        }
+        if (elRealVal) elRealVal.textContent = fmt(realized >= 0 ? realized : -realized);
+        if (elRealPnl) {
+          elRealPnl.textContent = (realized >= 0 ? '+' : '-') + fmt(Math.abs(realized));
+          elRealPnl.className = 'kpi-delta ' + (realized > 0 ? 'up' : (realized < 0 ? 'down' : ''));
+        }
+        if (elCash) elCash.textContent = fmt(balance);
+      } catch (err) {
+        console.error('Error updating KPIs', err);
+      }
+    }
+
+    updateKPIs();
+    const interval = setInterval(updateKPIs, 5000);
+    // keep running while page open
+    window.addEventListener('beforeunload', () => clearInterval(interval));
+  })();
+</script>
+<script is:inline>
+  // Partial, case-insensitive search to filter chart cards.
+  // Shows all when the query is empty.
+  (function () {
+    const input =
+      document.querySelector('.search input[type="search"]') ||
+      document.querySelector('.search input');
+    const cards = Array.from(document.querySelectorAll('#charts .panel'));
+    if (!input || cards.length === 0) return;
+
+    // A11y live region
+    const live = document.createElement('div');
+    live.setAttribute('aria-live', 'polite');
+    live.style.position = 'absolute';
+    live.style.left = '-9999px';
+    document.body.appendChild(live);
+
+    function getKey(card) {
+      const ticker = (card.getAttribute('data-ticker') || '').trim();
+      if (ticker) return ticker.toUpperCase();
+      const title = card.querySelector('.panel-title');
+      return (title?.textContent || '').trim().toUpperCase();
+    }
+
+    function applyFilter() {
+      const q = (input.value || '').trim().toUpperCase();
+      let shown = 0;
+
+      cards.forEach((card) => {
+        const key = getKey(card); // e.g., "BTC", "DOGE", "ETH EXCHANGE RATE"
+        const match = !q || key.includes(q); // PARTIAL match
+        card.hidden = !match;
+        if (match) shown++;
+      });
+
+      live.textContent = `${shown} result${shown === 1 ? '' : 's'}`;
+    }
+
+    // Debounce typing
+    let t;
+    function onType() {
+      clearTimeout(t);
+      t = setTimeout(applyFilter, 120);
+    }
+
+    input.addEventListener('input', onType);
+    input.addEventListener('change', applyFilter);
+
+    // Start with all visible
+    applyFilter();
+  })();
+</script>

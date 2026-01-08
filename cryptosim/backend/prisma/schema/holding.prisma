@@ -1,0 +1,9 @@
+model Holding {
+  id Int @id @default(autoincrement())
+  dateBought DateTime @default(now())
+  priceAtPurchase Decimal
+  quantity Float
+  symbol String
+  userID Int
+  user User @relation(fields: [userID], references: [id], onDelete: Cascade)
+}

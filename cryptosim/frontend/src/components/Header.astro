@@ -1,0 +1,44 @@
+---
+import "src/assets/global.css";
+import { User } from "src/lib/user";
+
+let user = await User.create(Astro);
+let name: string|null = null;
+
+if(user){
+  name = await user.getName();
+}
+
+let onDashboard = Astro.url.pathname == "/";
+let onPortfolio = Astro.url.pathname == "/portfolio";
+let onMarkets = Astro.url.pathname == "/market";
+let onLeaderboard = Astro.url.pathname == "/leaderboard";
+---
+
+<header class="nav" role="banner">
+    <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2Zm.5 4.5a.75.75 0 0 0-1.5 0V8H9a.75.75 0 0 0 0 1.5h2v5H9A.75.75 0 0 0 9 16h2v1.5a.75.75 0 0 0 1.5 0V16h2a.75.75 0 0 0 0-1.5h-2v-5h2A.75.75 0 0 0 14 8h-2V6.5Z"/></svg>
+        </div>
+        <div class="title">CryptoSim</div>
+    </div>
+
+    <nav class="navlinks" aria-label="Primary">
+        <a href="/" aria-current={onDashboard && "page"}>Dashboard</a>
+        <a href={user ? "/portfolio" : "/login"} aria-current={onPortfolio && "page"}>Portfolio</a>
+        <a href={user ? "/market" : "/login"} aria-current={onMarkets && "page"}>Market</a>
+        <a href="/leaderboard" aria-current={onLeaderboard && "page"}>Leaderboard</a>
+    </nav>
+
+    <div class="nav-spacer"></div>
+
+    <div class="search" role="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 1 5.293 13.707l3 3a1 1 0 0 1-1.414 1.414l-3-3A8 8 0 0 1 10 2Zm0 2a6 6 0 1 0 0 12A6 6 0 0 0 10 4Z"/></svg>
+        <input type="search" placeholder="Search assets…" aria-label="Search" />
+    </div>
+
+    <div class="user">
+        <a class="btn" href={name ? "/logoff" : "/login"}>{name ? "Sign out" : "Sign in"}</a>
+        {name && <a class="avatar" title="You" href="/profile">{name ? name.at(0) : ""}</a>}
+    </div>
+</header>

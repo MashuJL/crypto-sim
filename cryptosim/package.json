@@ -1,0 +1,38 @@
+{
+  "name": "cryptosim",
+  "version": "1.0.0",
+  "description": "Team 6's crypto simulator project",
+  "private": true,
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "clean": "rimraf ./dist ./node_modules ./frontend/node_modules ./backend/node_modules",
+    "dev-frontend": "npm run dev --workspace frontend",
+    "dev-backend": "npm run dev --workspace backend",
+    "dev": "run-p dev-backend dev-frontend",
+    "start": "node ."
+  },
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
+  "author": "",
+  "license": "ISC",
+  "homepage": "https://github.com/lakereynolds/Team-6-Crypto-Sim#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lakereynolds/Team-6-Crypto-Sim.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lakereynolds/Team-6-Crypto-Sim/issues"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5",
+    "rimraf": "^6.0.1"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.18.0",
+    "bcrypt": "^6.0.0",
+    "prisma": "^6.18.0"
+  }
+}
